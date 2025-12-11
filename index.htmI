@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NEXUS // PORTAL</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <style>
+    :root {
+      --bg: #020204;
+      --card-bg: #0f1216;
+      --primary: #00f3ff;
+      --accent: #ff0055;
+      --text: #e0e0e0;
+      --border: #334444;
+    }
+    
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      margin: 0; padding: 20px;
+      background: var(--bg);
+      background-image: 
+        linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+      background-size: 30px 30px;
+      color: var(--text);
+      font-family: 'Share Tech Mono', sans-serif;
+      height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+    }
+    h1 { margin: 0; font-size: 24px; color: var(--primary); letter-spacing: 2px; text-shadow: 0 0 10px rgba(0,243,255,0.4); }
+    h1 span { font-size: 12px; color: #666; margin-left: 10px; }
+    
+    .clock { font-size: 14px; color: var(--accent); }
+
+    /* Grid */
+    #app-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 15px;
+      padding-bottom: 80px; /* Space for footer */
+    }
+
+    /* App Card */
+    .app-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 120px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: 0.2s;
+      text-decoration: none; /* Link用 */
+      color: var(--text);
+    }
+    .app-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+      transform: translateY(-2px);
+      background: #151a20;
+    }
+    
+    .app-icon {
+      font-size: 32px; margin-bottom: 10px;
+      color: var(--primary);
+    }
+    .app-name {
+      font-size: 14px; font-weight: bold; text-align: center;
+      padding: 0 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      width: 100%;
+    }
+    .app-repo {
+      font-size: 10px; color: #666; margin-top: 4px;
+    }
+
+    /* Edit Controls */
+    .edit-controls {
+      position: absolute; top: 5px; right: 5px;
+      display: none;
+    }
+    .app-card:hover .edit-controls { display: flex; gap: 5px; }
+    .ctrl-btn {
+      width: 20px; height: 20px; background: #000; border: 1px solid #555;
+      color: #aaa; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+    }
+    .ctrl-btn:hover { color: #fff; border-color: #fff; }
+    .ctrl-btn.del:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Add Button (Floating) */
+    .fab {
+      position: fixed; bottom: 30px; right: 30px;
+      width: 60px; height: 60px;
+      background: var(--primary); color: #000;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: bold;
+      box-shadow: 0 0 20px rgba(0,243,255,0.4);
+      cursor: pointer; transition: 0.2s;
+      z-index: 100;
+    }
+    .fab:active { transform: scale(0.9); background: #fff; }
+
+    /* Modal */
+    .modal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 200;
+    }
+    .modal-box {
+      background: #111; border: 1px solid var(--primary);
+      width: 90%; max-width: 400px; padding: 20px; border-radius: 10px;
+      box-shadow: 0 0 40px rgba(0,243,255,0.2);
+    }
+    .modal h2 { margin: 0 0 15px; color: var(--primary); font-size: 18px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+    
+    input {
+      width: 100%; padding: 12px; margin-bottom: 10px;
+      background: #000; border: 1px solid #444; color: #fff;
+      font-family: 'Share Tech Mono'; border-radius: 4px;
+    }
+    input:focus { border-color: var(--primary); outline: none; }
+    
+    .modal-btns { display: flex; gap: 10px; margin-top: 10px; }
+    .m-btn { flex: 1; padding: 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: 'Share Tech Mono'; }
+    .m-btn.save { background: var(--primary); color: #000; }
+    .m-btn.cancel { background: #333; color: #ccc; }
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>NEXUS<span>// SYSTEM_HUB</span></h1>
+    <div class="clock" id="clock">00:00</div>
+  </header>
+
+  <div id="app-grid">
+    </div>
+
+  <div class="fab" onclick="openModal()">+</div>
+
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <h2 id="modal-title">REGISTER MODULE</h2>
+      <input type="hidden" id="editIndex">
+      <input type="text" id="appName" placeholder="App Name (e.g. Prompt Stream)">
+      <input type="text" id="appUrl" placeholder="URL (e.g. ../prompt_stream/index.html)">
+      <input type="text" id="appIcon" placeholder="Icon Emoji (e.g. 🚀)">
+      <div class="modal-btns">
+        <button class="m-btn cancel" onclick="closeModal()">CANCEL</button>
+        <button class="m-btn save" onclick="saveApp()">DEPLOY</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Initial Apps (Example)
+    const defaultApps = [
+      { name: "PROMPT STREAM", url: "https://yourname.github.io/prompt-stream/", icon: "⚡" },
+      { name: "PERSONA ARCHIVE", url: "https://yourname.github.io/persona/", icon: "👤" }
+    ];
+
+    let apps = JSON.parse(localStorage.getItem('nexus_apps')) || defaultApps;
+
+    // Sortable
+    new Sortable(document.getElementById('app-grid'), {
+      animation: 150,
+      ghostClass: 'sortable-ghost',
+      onEnd: () => {
+        // Save new order
+        const newOrder = [];
+        document.querySelectorAll('.app-card').forEach(card => {
+          newOrder.push(apps[card.dataset.index]);
+        });
+        // Note: This logic needs refinement because dataset.index is static. 
+        // Better to rebuild array from DOM or just re-render.
+        // For simplicity in this lightweight launcher, we'll re-read names/urls from DOM or just skip reordering logic complexity for now
+        // and just let it be visual until reload. 
+        // To make it persistent properly:
+        updateOrderFromDom();
+      }
+    });
+
+    function updateOrderFromDom() {
+        const cards = document.querySelectorAll('.app-card');
+        const newApps = [];
+        cards.forEach(c => {
+            const name = c.querySelector('.app-name').innerText;
+            const url = c.getAttribute('href');
+            const icon = c.querySelector('.app-icon').innerText;
+            newApps.push({ name, url, icon });
+        });
+        apps = newApps;
+        saveData();
+    }
+
+    function render() {
+      const grid = document.getElementById('app-grid');
+      grid.innerHTML = '';
+      apps.forEach((app, index) => {
+        const card = document.createElement('a');
+        card.className = 'app-card';
+        card.href = app.url;
+        // card.target = "_blank"; // FloatingAppsなら _self の方がいいかも？お好みで。
+        card.dataset.index = index;
+        
+        card.innerHTML = `
+          <div class="edit-controls">
+            <div class="ctrl-btn" onclick="editApp(${index}, event)">✎</div>
+            <div class="ctrl-btn del" onclick="deleteApp(${index}, event)">×</div>
+          </div>
+          <div class="app-icon">${app.icon || '📦'}</div>
+          <div class="app-name">${app.name}</div>
+          <div class="app-repo">LINK_ESTABLISHED</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Data Management
+    function saveData() {
+      localStorage.setItem('nexus_apps', JSON.stringify(apps));
+    }
+
+    function saveApp() {
+      const name = document.getElementById('appName').value;
+      const url = document.getElementById('appUrl').value;
+      const icon = document.getElementById('appIcon').value || '💠';
+      const index = document.getElementById('editIndex').value;
+
+      if(!name || !url) return alert('Name and URL required');
+
+      if (index !== "") {
+        // Edit
+        apps[index] = { name, url, icon };
+      } else {
+        // Add
+        apps.push({ name, url, icon });
+      }
+      
+      saveData();
+      render();
+      closeModal();
+    }
+
+    function deleteApp(index, e) {
+      e.preventDefault(); e.stopPropagation();
+      if(confirm('Disconnect this module?')) {
+        apps.splice(index, 1);
+        saveData();
+        render();
+      }
+    }
+
+    // Modal Logic
+    function openModal() {
+      document.getElementById('modal-title').innerText = "REGISTER MODULE";
+      document.getElementById('editIndex').value = "";
+      document.getElementById('appName').value = "";
+      document.getElementById('appUrl').value = "";
+      document.getElementById('appIcon').value = "";
+      document.getElementById('modal').style.display = 'flex';
+    }
+
+    function editApp(index, e) {
+      e.preventDefault(); e.stopPropagation();
+      document.getElementById('modal-title').innerText = "CONFIGURE MODULE";
+      document.getElementById('editIndex').value = index;
+      document.getElementById('appName').value = apps[index].name;
+      document.getElementById('appUrl').value = apps[index].url;
+      document.getElementById('appIcon').value = apps[index].icon;
+      document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    // Clock
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('clock').innerText = now.toLocaleTimeString();
+    }, 1000);
+
+    // Init
+    render();
+
+  </script>
+</body>
+</html>
